@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id               String   @id @default(uuid())
+  username         String   @unique
+  email            String   @unique
+  passwordHash     String
+  avatar           String   @default("neo") // Name of avatar or image URL
+  banner           String   @default("purple-glow")
+  bio              String   @default("Chess enthusiast ready to play!")
+  bulletRating     Int      @default(1200)
+  blitzRating      Int      @default(1200)
+  rapidRating      Int      @default(1200)
+  classicalRating  Int      @default(1200)
+  puzzleRating     Int      @default(1200)
+  xp               Int      @default(0)
+  wins             Int      @default(0)
+  losses           Int      @default(0)
+  draws            Int      @default(0)
+  createdAt        DateTime @default(now())
+  
+  gamesAsWhite     Game[]   @relation("GamesAsWhite")
+  gamesAsBlack     Game[]   @relation("GamesAsBlack")
+}
+
+model Game {
+  id                String   @id @default(uuid())
+  timeControl       String            // e.g. "1+0", "3+2", "10+0"
+  isRanked          Boolean  @default(true)
+  whitePlayerId     String
+  blackPlayerId     String
+  whitePlayer       User     @relation("GamesAsWhite", fields: [whitePlayerId], references: [id])
+  blackPlayer       User     @relation("GamesAsBlack", fields: [blackPlayerId], references: [id])
+  moves             String   @default("") // space-separated UCI strings or PGN
+  result            String   @default("ONGOING") // "WHITE_WIN", "BLACK_WIN", "DRAW", "ONGOING"
+  termination       String   @default("ACTIVE")  // "CHECKMATE", "RESIGNATION", "TIMEOUT", "DRAW_AGREEMENT", "STALEMATE", "INSUFFICIENT_MATERIAL"
+  whiteRatingBefore Int
+  blackRatingBefore Int
+  whiteRatingAfter  Int?
+  blackRatingAfter  Int?
+  createdAt         DateTime @default(now())
+}
+
+model Puzzle {
+  id          String   @id @default(uuid())
+  title       String
+  fen         String
+  solution    String   // comma-separated moves, e.g., "e2e4,e7e5" or UCI "e2e4,g8f6"
+  rating      Int      @default(1000)
+  description String   @default("")
+}
