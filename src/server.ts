@@ -5,6 +5,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import { Chess } from "chess.js";
 import { prisma } from "./lib/db";
+import next from "next";
 
 dotenv.config();
 
@@ -20,7 +21,7 @@ const io = new Server(httpServer, {
   }
 });
 
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.PORT || 3000;
 
 // Models for Game States
 interface Player {
@@ -554,6 +555,21 @@ app.get("/health", (req, res) => {
   res.send({ status: "healthy", activeGames: games.size });
 });
 
-httpServer.listen(PORT, () => {
-  console.log(`Socket.IO Server listening on port ${PORT}`);
+// Start Next.js custom server
+const dev = process.env.NODE_ENV !== "production";
+const nextApp = next({ dev });
+const nextHandler = nextApp.getRequestHandler();
+
+nextApp.prepare().then(() => {
+  // Delegate all remaining routes to Next.js handler
+  app.all("*", (req, res) => {
+    return nextHandler(req, res);
+  });
+
+  httpServer.listen(PORT, () => {
+    console.log(`Server listening on port ${PORT}`);
+  });
+}).catch(err => {
+  console.error("Failed to start custom Next.js server", err);
+  process.exit(1);
 });
